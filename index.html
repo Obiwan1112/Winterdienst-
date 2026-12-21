@@ -177,6 +177,7 @@ function laden(){
       <td class="noprint"><button class="del" title="Kollege entfernen" onclick="weg(${i})">✕</button></td>`;
     tr.querySelectorAll("input,select").forEach(inp=>inp.addEventListener(inp.tagName=="SELECT"?"change":"input",()=>{
       const x=eintrag(k.n); x[inp.dataset.f]= inp.type=="checkbox"?inp.checked:inp.value;
+      if(inp.dataset.f=="a"){diensteSetzen(x,inp.checked);["wd","rb"].forEach(g=>tr.querySelector(`[data-f=${g}]`).checked=!!x[g])}
       if(inp.classList.contains("zeit")&&inp.value){const g=inp.dataset.f.slice(0,2);if(!x[g]){x[g]=true;tr.querySelector(`[data-f=${g}]`).checked=true}
         if(!x.a){x.a=true;tr.querySelector("[data-f=a]").checked=true}}
       speichern(); tr.classList.toggle("aktiv",!!x.a); summe();
@@ -206,7 +207,9 @@ function summe(){
    + (a.length?`<br><span class="hint">Aktiv: ${a.map(k=>k.n).join("; ")}</span>`:"");
 }
 
-function gruppe(g){db.kollegen.filter(k=>k.g==g).forEach(k=>eintrag(k.n).a=true);speichern();laden()}
+// Verfügbar/Dienst setzt WD bzw. RB je nach gewählter Überschrift mit
+function diensteSetzen(x,an){const v=$("art").value;if(an){if(/Winterdienst/.test(v))x.wd=true;if(/Rufbereitschaft/.test(v))x.rb=true}else{x.wd=false;x.rb=false}}
+function gruppe(g){db.kollegen.filter(k=>k.g==g).forEach(k=>{const x=eintrag(k.n);x.a=true;diensteSetzen(x,true)});speichern();laden()}
 function leeren(){if(confirm("Alle Einträge für "+fmt(d())+" löschen?")){delete db.tage[d()];if(db.art)delete db.art[d()];if(db.sig)delete db.sig[d()];speichern();laden()}}
 function neu(){const n=$("neuName").value.trim();if(!n)return;db.kollegen.push({n,g:+$("neuGrp").value});
   $("neuName").value="";speichern();laden()}
