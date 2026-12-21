@@ -175,7 +175,7 @@ function laden(){
       <td class="c-rb"><select class="zeit" data-f="rbb">${zeitOpt(e.rbb)}</select></td>
       <td><input class="txt" data-f="bem" value="${e.bem||""}"></td>
       <td class="noprint"><button class="del" title="Kollege entfernen" onclick="weg(${i})">✕</button></td>`;
-    tr.querySelectorAll("input,select").forEach(inp=>inp.addEventListener(inp.tagName=="SELECT"?"change":"input",()=>{
+    tr.querySelectorAll("input,select").forEach(inp=>inp.addEventListener(inp.tagName=="SELECT"||inp.type=="checkbox"?"change":"input",()=>{
       const x=eintrag(k.n); x[inp.dataset.f]= inp.type=="checkbox"?inp.checked:inp.value;
       if(inp.dataset.f=="a"){diensteSetzen(x,inp.checked);["wd","rb"].forEach(g=>tr.querySelector(`[data-f=${g}]`).checked=!!x[g])}
       if(inp.classList.contains("zeit")&&inp.value){const g=inp.dataset.f.slice(0,2);if(!x[g]){x[g]=true;tr.querySelector(`[data-f=${g}]`).checked=true}
