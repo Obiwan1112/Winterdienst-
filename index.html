@@ -29,6 +29,9 @@
   table{width:100%;border-collapse:collapse}
   th,td{border:1px solid #555;padding:4px 6px;text-align:center;font-size:14px}
   th{background:#f3f3f3}
+  td.std{font-weight:bold;color:#2d5a3d;white-space:nowrap}
+  th.gk{background:#e4ece6}
+  tfoot td{background:#f3f3f3}
   td.name{text-align:left;white-space:nowrap}
   tr.g2 td.grp{background:#f7f7ff}
   tr.aktiv{background:#e3f4e6}
@@ -38,7 +41,7 @@
   .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
   @media (max-width:700px){
     .wrap{padding:6px}
-    table{min-width:720px}
+    table{min-width:940px}
     th,td{font-size:13px;padding:3px 4px}
     td.name,th:first-child{position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 #555}
     tr.aktiv td.name{background:#e3f4e6}
@@ -87,9 +90,11 @@
     <div class="datum">Datum (einzelne Tage): <span class="d" id="datumText"></span></div>
     <div class="scroll"><table>
       <thead><tr>
-        <th style="width:26%">Name, Vorname</th><th>Gruppe</th><th>Anwesend</th><th>WD</th>
-        <th>ab Uhrzeit</th><th>RB</th><th style="width:18%">Zeitraum</th><th style="width:14%">Bemerkung</th><th class="noprint"></th>
-      </tr></thead>
+        <th rowspan="2" style="width:22%">Name, Vorname</th><th rowspan="2">Gruppe</th><th rowspan="2">Anwesend</th>
+        <th colspan="4" class="gk">Winterdienst</th><th colspan="4" class="gk">Rufbereitschaft</th>
+        <th rowspan="2" style="width:13%">Bemerkung</th><th rowspan="2" class="noprint"></th>
+      </tr><tr><th>WD</th><th>Beginn</th><th>Ende</th><th>Std.</th><th>RB</th><th>von</th><th>bis</th><th>Std.</th></tr></thead>
+      <tfoot><tr><td colspan="6" style="text-align:right;font-weight:bold">Summe Stunden</td><td id="sumWD" class="std"></td><td colspan="3"></td><td id="sumRB" class="std"></td><td></td><td class="noprint"></td></tr></tfoot>
       <tbody id="liste"></tbody>
     </table></div>
     <div class="sign">
@@ -158,14 +163,22 @@ function laden(){
     tr.innerHTML=`<td class="name">${k.n}</td><td class="grp">${k.g}</td>
       <td><input type="checkbox" data-f="a" ${e.a?"checked":""}></td>
       <td><input type="checkbox" data-f="wd" ${e.wd?"checked":""}></td>
-      <td><input class="txt zeit" data-f="ab" inputmode="numeric" maxlength="5" value="${e.ab||""}"></td>
+      <td><input class="txt zeit" data-f="wdv" inputmode="numeric" maxlength="5" value="${e.wdv||""}"></td>
+      <td><input class="txt zeit" data-f="wdb" inputmode="numeric" maxlength="5" value="${e.wdb||""}"></td>
+      <td class="std" data-s="wd">${hTxt(std(e.wdv,e.wdb))}</td>
       <td><input type="checkbox" data-f="rb" ${e.rb?"checked":""}></td>
-      <td><input class="txt" data-f="zr" value="${e.zr||""}" placeholder=""></td>
+      <td><input class="txt zeit" data-f="rbv" inputmode="numeric" maxlength="5" value="${e.rbv||""}"></td>
+      <td><input class="txt zeit" data-f="rbb" inputmode="numeric" maxlength="5" value="${e.rbb||""}"></td>
+      <td class="std" data-s="rb">${hTxt(std(e.rbv,e.rbb))}</td>
       <td><input class="txt" data-f="bem" value="${e.bem||""}"></td>
       <td class="noprint"><button class="del" title="Kollege entfernen" onclick="weg(${i})">✕</button></td>`;
     tr.querySelectorAll("input").forEach(inp=>inp.addEventListener("input",()=>{
       if(inp.classList.contains("zeit")){let v=inp.value.replace(/\D/g,"").slice(0,4);inp.value=v.length>2?v.slice(0,2)+":"+v.slice(2):v}
       const x=eintrag(k.n); x[inp.dataset.f]= inp.type=="checkbox"?inp.checked:inp.value;
+      if(inp.classList.contains("zeit")&&inp.value){const g=inp.dataset.f.slice(0,2);if(!x[g]){x[g]=true;tr.querySelector(`[data-f=${g}]`).checked=true}
+        if(!x.a){x.a=true;tr.querySelector("[data-f=a]").checked=true}}
+      tr.querySelector("[data-s=wd]").textContent=hTxt(std(x.wdv,x.wdb));
+      tr.querySelector("[data-s=rb]").textContent=hTxt(std(x.rbv,x.rbb));
       speichern(); tr.classList.toggle("aktiv",!!x.a); summe();
     }));
     tb.appendChild(tr);
@@ -174,12 +187,25 @@ function laden(){
   sigZeigen();
 }
 
+// Stunden aus "HH:MM"-Paaren, über Mitternacht möglich
+function min(t){const m=/^(\d{1,2}):(\d{2})$/.exec(t||"");return m&&+m[1]<24&&+m[2]<60?+m[1]*60+ +m[2]:null}
+function std(v,b){const a=min(v),e=min(b);if(a==null||e==null)return null;let d=e-a;if(d<=0)d+=1440;return d/60}
+function hTxt(h){return h==null?"":h.toLocaleString("de-DE",{maximumFractionDigits:2})}
+function summen(){const T=db.tage[d()]||{};let w=0,r=0;db.kollegen.forEach(k=>{const e=T[k.n];if(!e)return;w+=std(e.wdv,e.wdb)||0;r+=std(e.rbv,e.rbb)||0});return [w,r]}
+// alte Einträge (ab Uhrzeit / Zeitraum) übernehmen
+function migrieren(){for(const T of Object.values(db.tage||{}))for(const e of Object.values(T)){
+  if(e.ab!==undefined){if(!e.wdv)e.wdv=e.ab;delete e.ab}
+  if(e.zr!==undefined){const m=/(\d{1,2}):?(\d{2})\s*[-–bis ]+\s*(\d{1,2}):?(\d{2})/.exec(e.zr);
+    if(m&&!e.rbv&&!e.rbb){e.rbv=m[1].padStart(2,"0")+":"+m[2];e.rbb=m[3].padStart(2,"0")+":"+m[4];e.rb=true}
+    else if(e.zr.trim())e.bem=(e.bem?e.bem+"; ":"")+e.zr.trim();
+    delete e.zr}}}
 function summe(){
+  const [sw,sr]=summen();$("sumWD").textContent=hTxt(sw)||"0";$("sumRB").textContent=hTxt(sr)||"0";
   if(!db.kollegen.length){$("summe").innerHTML="<b>Noch keine Kollegen angelegt.</b> Unten über „Daten laden“ die Datei winterdienst-daten.json einlesen oder Kollegen einzeln hinzufügen.";return}
   const T=db.tage[d()]||{};
   const z=f=>db.kollegen.filter(k=>T[k.n]&&T[k.n][f]);
   const a=z("a"), g1=a.filter(k=>k.g==1).length, g2=a.length-g1;
-  $("summe").innerHTML=`<b>${fmt(d())}:</b> ${a.length} anwesend (Gruppe 1: ${g1}, Gruppe 2: ${g2}) · WD: ${z("wd").length} · RB: ${z("rb").length}`
+  $("summe").innerHTML=`<b>${fmt(d())}:</b> ${a.length} anwesend (Gruppe 1: ${g1}, Gruppe 2: ${g2}) · WD: ${z("wd").length} Pers., ${hTxt(sw)} Std. · RB: ${z("rb").length} Pers., ${hTxt(sr)} Std.`
    + (a.length?`<br><span class="hint">Aktiv: ${a.map(k=>k.n).join("; ")}</span>`:"");
 }
 
@@ -190,7 +216,7 @@ function neu(){const n=$("neuName").value.trim();if(!n)return;db.kollegen.push({
 function weg(i){if(confirm(db.kollegen[i].n+" aus der Liste entfernen?")){db.kollegen.splice(i,1);speichern();laden()}}
 function exportieren(){const b=new Blob([JSON.stringify(db,null,1)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="winterdienst-daten.json";a.click()}
-function importieren(el){const f=el.files[0];if(!f)return;f.text().then(t=>{db=JSON.parse(t);speichern();laden()})}
+function importieren(el){const f=el.files[0];if(!f)return;f.text().then(t=>{db=JSON.parse(t);migrieren();speichern();laden()})}
 
 function pdf(){
   sortieren();
@@ -202,11 +228,14 @@ function pdf(){
   doc.setFontSize(11);doc.text("Datum (einzelne Tage):",14,27);
   doc.setFont("helvetica","normal");doc.text(wt(d())+", "+fmt(d()),110,27,{align:"center"});doc.line(75,28.5,145,28.5);
   doc.autoTable({startY:33,theme:"grid",
-    head:[["Name, Vorname","Gruppe","Anwesend","WD","ab Uhrzeit","RB","Zeitraum","Bemerkung"]],
-    body:db.kollegen.map(k=>{const e=T[k.n]||{};return [k.n,k.g,X(e.a),X(e.wd),e.ab||"",X(e.rb),e.zr||"",e.bem||""]}),
-    styles:{fontSize:9,cellPadding:1.8,lineColor:80,lineWidth:.2,textColor:20,halign:"center"},
+    head:[[{content:"Name, Vorname",rowSpan:2},{content:"Gr.",rowSpan:2},{content:"Anw.",rowSpan:2},{content:"Winterdienst",colSpan:4},{content:"Rufbereitschaft",colSpan:4},{content:"Bemerkung",rowSpan:2}],
+          ["WD","Beginn","Ende","Std.","RB","von","bis","Std."]],
+    body:db.kollegen.map(k=>{const e=T[k.n]||{};return [k.n,k.g,X(e.a),X(e.wd),e.wdv||"",e.wdb||"",hTxt(std(e.wdv,e.wdb)),X(e.rb),e.rbv||"",e.rbb||"",hTxt(std(e.rbv,e.rbb)),e.bem||""]}),
+    foot:[[{content:"Summe Stunden",colSpan:6,styles:{halign:"right"}},hTxt(summen()[0])||"0","","","",hTxt(summen()[1])||"0",""]],
+    footStyles:{fillColor:[235,235,235],textColor:20,fontStyle:"bold"},showFoot:"lastPage",
+    styles:{fontSize:8,cellPadding:1.8,lineColor:80,lineWidth:.2,textColor:20,halign:"center"},
     headStyles:{fillColor:[235,235,235],textColor:20,fontStyle:"bold"},
-    columnStyles:{0:{halign:"left",cellWidth:44}},
+    columnStyles:{0:{halign:"left",cellWidth:38},11:{cellWidth:28}},
     margin:{left:12,right:12}});
   const y=doc.lastAutoTable.finalY+18;
   doc.setFont("helvetica","bold");doc.setFontSize(10);
@@ -248,6 +277,7 @@ function sigZeigen(){
 window.addEventListener("resize",()=>{if(leer)padGroesse()});
 $("blName").value=leitung().bl;$("stvName").value=leitung().stv;werListe();
 
+migrieren();
 heute();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
