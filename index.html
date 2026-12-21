@@ -80,8 +80,8 @@
     <button onclick="tag(1)">Folgetag ▶</button>
     <button onclick="heute()">Heute</button>
     <span style="flex:1"></span>
-    <button onclick="gruppe(1)">Gruppe 1 anwesend</button>
-    <button onclick="gruppe(2)">Gruppe 2 anwesend</button>
+    <button onclick="gruppe(1)">Gruppe 1 verfügbar</button>
+    <button onclick="gruppe(2)">Gruppe 2 verfügbar</button>
     <button onclick="leeren()">Tag leeren</button>
     <button onclick="window.print()">Drucken</button>
     <button class="prim" onclick="pdf()">Als PDF speichern</button>
@@ -92,7 +92,7 @@
     <div class="datum">Datum (einzelne Tage): <span class="d" id="datumText"></span></div>
     <div class="scroll"><table>
       <thead><tr>
-        <th rowspan="2" style="width:22%">Name, Vorname</th><th rowspan="2">Gruppe</th><th rowspan="2">Anwesend</th>
+        <th rowspan="2" style="width:22%">Name, Vorname</th><th rowspan="2">Gruppe</th><th rowspan="2">Verfügbar/<br>Dienst</th>
         <th colspan="3" class="gk">Winterdienst</th><th colspan="3" class="gk">Rufbereitschaft</th>
         <th rowspan="2" style="width:13%">Bemerkung</th><th rowspan="2" class="noprint"></th>
       </tr><tr><th>WD</th><th>Beginn</th><th>Ende</th><th>RB</th><th>von</th><th>bis</th></tr></thead>
@@ -198,7 +198,7 @@ function summe(){
   const T=db.tage[d()]||{};
   const z=f=>db.kollegen.filter(k=>T[k.n]&&T[k.n][f]);
   const a=z("a"), g1=a.filter(k=>k.g==1).length, g2=a.length-g1;
-  $("summe").innerHTML=`<b>${fmt(d())}:</b> ${a.length} anwesend (Gruppe 1: ${g1}, Gruppe 2: ${g2}) · WD: ${z("wd").length} · RB: ${z("rb").length}`
+  $("summe").innerHTML=`<b>${fmt(d())}:</b> ${a.length} verfügbar/Dienst (Gruppe 1: ${g1}, Gruppe 2: ${g2}) · WD: ${z("wd").length} · RB: ${z("rb").length}`
    + (a.length?`<br><span class="hint">Aktiv: ${a.map(k=>k.n).join("; ")}</span>`:"");
 }
 
@@ -221,7 +221,7 @@ function pdf(){
   doc.setFontSize(11);doc.text("Datum (einzelne Tage):",14,27);
   doc.setFont("helvetica","normal");doc.text(wt(d())+", "+fmt(d()),110,27,{align:"center"});doc.line(75,28.5,145,28.5);
   doc.autoTable({startY:33,theme:"grid",
-    head:[[{content:"Name, Vorname",rowSpan:2},{content:"Gr.",rowSpan:2},{content:"Anw.",rowSpan:2},{content:"Winterdienst",colSpan:3},{content:"Rufbereitschaft",colSpan:3},{content:"Bemerkung",rowSpan:2}],
+    head:[[{content:"Name, Vorname",rowSpan:2},{content:"Gr.",rowSpan:2},{content:"Verfügbar/\nDienst",rowSpan:2},{content:"Winterdienst",colSpan:3},{content:"Rufbereitschaft",colSpan:3},{content:"Bemerkung",rowSpan:2}],
           ["WD","Beginn","Ende","RB","von","bis"]],
     body:db.kollegen.map(k=>{const e=T[k.n]||{};return [k.n,k.g,X(e.a),X(e.wd),e.wdv||"",e.wdb||"",X(e.rb),e.rbv||"",e.rbb||"",e.bem||""]}),
     styles:{fontSize:8,cellPadding:1.8,lineColor:80,lineWidth:.2,textColor:20,halign:"center"},
