@@ -212,7 +212,7 @@ function pdf(){
   if(sg){doc.addImage(sg.img,"PNG",95,y-16,60,16);doc.line(95,y+1,196,y+1);
     doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text(sg.wer+" · unterschrieben am "+sg.zeit,95,y+5);}
   else doc.line(95,y+1,196,y+1);
-  doc.save("Winterdienst_"+d()+".pdf");
+  doc.save($("art").value.replace(/\//g,"_")+"_"+d()+".pdf");
 }
 
 // ---- Bauhofsleitung & Unterschrift ----
