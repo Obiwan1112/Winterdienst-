@@ -29,9 +29,11 @@
   table{width:100%;border-collapse:collapse}
   th,td{border:1px solid #555;padding:4px 6px;text-align:center;font-size:14px}
   th{background:#f3f3f3}
-  td.std{font-weight:bold;color:#2d5a3d;white-space:nowrap}
+  select.zeit{width:100%;min-width:64px;font-size:15px;border:none;background:transparent;text-align:center;text-align-last:center;padding:4px 0;-webkit-appearance:none;appearance:none}
+  select.zeit{background:#f1f5f2;border-radius:4px;cursor:pointer}
+  select.zeit:focus{background:#fffbe0}
+  @media print{select.zeit{background:none}}
   th.gk{background:#e4ece6}
-  tfoot td{background:#f3f3f3}
   td.name{text-align:left;white-space:nowrap}
   tr.g2 td.grp{background:#f7f7ff}
   tr.aktiv{background:#e3f4e6}
@@ -41,7 +43,7 @@
   .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
   @media (max-width:700px){
     .wrap{padding:6px}
-    table{min-width:940px}
+    table{min-width:860px}
     th,td{font-size:13px;padding:3px 4px}
     td.name,th:first-child{position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 #555}
     tr.aktiv td.name{background:#e3f4e6}
@@ -91,10 +93,9 @@
     <div class="scroll"><table>
       <thead><tr>
         <th rowspan="2" style="width:22%">Name, Vorname</th><th rowspan="2">Gruppe</th><th rowspan="2">Anwesend</th>
-        <th colspan="4" class="gk">Winterdienst</th><th colspan="4" class="gk">Rufbereitschaft</th>
+        <th colspan="3" class="gk">Winterdienst</th><th colspan="3" class="gk">Rufbereitschaft</th>
         <th rowspan="2" style="width:13%">Bemerkung</th><th rowspan="2" class="noprint"></th>
-      </tr><tr><th>WD</th><th>Beginn</th><th>Ende</th><th>Std.</th><th>RB</th><th>von</th><th>bis</th><th>Std.</th></tr></thead>
-      <tfoot><tr><td colspan="6" style="text-align:right;font-weight:bold">Summe Stunden</td><td id="sumWD" class="std"></td><td colspan="3"></td><td id="sumRB" class="std"></td><td></td><td class="noprint"></td></tr></tfoot>
+      </tr><tr><th>WD</th><th>Beginn</th><th>Ende</th><th>RB</th><th>von</th><th>bis</th></tr></thead>
       <tbody id="liste"></tbody>
     </table></div>
     <div class="sign">
@@ -163,22 +164,17 @@ function laden(){
     tr.innerHTML=`<td class="name">${k.n}</td><td class="grp">${k.g}</td>
       <td><input type="checkbox" data-f="a" ${e.a?"checked":""}></td>
       <td><input type="checkbox" data-f="wd" ${e.wd?"checked":""}></td>
-      <td><input class="txt zeit" data-f="wdv" inputmode="numeric" maxlength="5" value="${e.wdv||""}"></td>
-      <td><input class="txt zeit" data-f="wdb" inputmode="numeric" maxlength="5" value="${e.wdb||""}"></td>
-      <td class="std" data-s="wd">${hTxt(std(e.wdv,e.wdb))}</td>
+      <td><select class="zeit" data-f="wdv">${zeitOpt(e.wdv)}</select></td>
+      <td><select class="zeit" data-f="wdb">${zeitOpt(e.wdb)}</select></td>
       <td><input type="checkbox" data-f="rb" ${e.rb?"checked":""}></td>
-      <td><input class="txt zeit" data-f="rbv" inputmode="numeric" maxlength="5" value="${e.rbv||""}"></td>
-      <td><input class="txt zeit" data-f="rbb" inputmode="numeric" maxlength="5" value="${e.rbb||""}"></td>
-      <td class="std" data-s="rb">${hTxt(std(e.rbv,e.rbb))}</td>
+      <td><select class="zeit" data-f="rbv">${zeitOpt(e.rbv)}</select></td>
+      <td><select class="zeit" data-f="rbb">${zeitOpt(e.rbb)}</select></td>
       <td><input class="txt" data-f="bem" value="${e.bem||""}"></td>
       <td class="noprint"><button class="del" title="Kollege entfernen" onclick="weg(${i})">✕</button></td>`;
-    tr.querySelectorAll("input").forEach(inp=>inp.addEventListener("input",()=>{
-      if(inp.classList.contains("zeit")){let v=inp.value.replace(/\D/g,"").slice(0,4);inp.value=v.length>2?v.slice(0,2)+":"+v.slice(2):v}
+    tr.querySelectorAll("input,select").forEach(inp=>inp.addEventListener(inp.tagName=="SELECT"?"change":"input",()=>{
       const x=eintrag(k.n); x[inp.dataset.f]= inp.type=="checkbox"?inp.checked:inp.value;
       if(inp.classList.contains("zeit")&&inp.value){const g=inp.dataset.f.slice(0,2);if(!x[g]){x[g]=true;tr.querySelector(`[data-f=${g}]`).checked=true}
         if(!x.a){x.a=true;tr.querySelector("[data-f=a]").checked=true}}
-      tr.querySelector("[data-s=wd]").textContent=hTxt(std(x.wdv,x.wdb));
-      tr.querySelector("[data-s=rb]").textContent=hTxt(std(x.rbv,x.rbb));
       speichern(); tr.classList.toggle("aktiv",!!x.a); summe();
     }));
     tb.appendChild(tr);
@@ -187,11 +183,6 @@ function laden(){
   sigZeigen();
 }
 
-// Stunden aus "HH:MM"-Paaren, über Mitternacht möglich
-function min(t){const m=/^(\d{1,2}):(\d{2})$/.exec(t||"");return m&&+m[1]<24&&+m[2]<60?+m[1]*60+ +m[2]:null}
-function std(v,b){const a=min(v),e=min(b);if(a==null||e==null)return null;let d=e-a;if(d<=0)d+=1440;return d/60}
-function hTxt(h){return h==null?"":h.toLocaleString("de-DE",{maximumFractionDigits:2})}
-function summen(){const T=db.tage[d()]||{};let w=0,r=0;db.kollegen.forEach(k=>{const e=T[k.n];if(!e)return;w+=std(e.wdv,e.wdb)||0;r+=std(e.rbv,e.rbb)||0});return [w,r]}
 // alte Einträge (ab Uhrzeit / Zeitraum) übernehmen
 function migrieren(){for(const T of Object.values(db.tage||{}))for(const e of Object.values(T)){
   if(e.ab!==undefined){if(!e.wdv)e.wdv=e.ab;delete e.ab}
@@ -199,13 +190,15 @@ function migrieren(){for(const T of Object.values(db.tage||{}))for(const e of Ob
     if(m&&!e.rbv&&!e.rbb){e.rbv=m[1].padStart(2,"0")+":"+m[2];e.rbb=m[3].padStart(2,"0")+":"+m[4];e.rb=true}
     else if(e.zr.trim())e.bem=(e.bem?e.bem+"; ":"")+e.zr.trim();
     delete e.zr}}}
+// Zeitauswahl in 15-Minuten-Schritten
+const ZEITEN=Array.from({length:96},(_,i)=>String(i/4|0).padStart(2,"0")+":"+String(i%4*15).padStart(2,"0"));
+function zeitOpt(v){const L=v&&!ZEITEN.includes(v)?[v,...ZEITEN]:ZEITEN;return '<option value=""></option>'+L.map(z=>`<option${z==v?" selected":""}>${z}</option>`).join("")}
 function summe(){
-  const [sw,sr]=summen();$("sumWD").textContent=hTxt(sw)||"0";$("sumRB").textContent=hTxt(sr)||"0";
   if(!db.kollegen.length){$("summe").innerHTML="<b>Noch keine Kollegen angelegt.</b> Unten über „Daten laden“ die Datei winterdienst-daten.json einlesen oder Kollegen einzeln hinzufügen.";return}
   const T=db.tage[d()]||{};
   const z=f=>db.kollegen.filter(k=>T[k.n]&&T[k.n][f]);
   const a=z("a"), g1=a.filter(k=>k.g==1).length, g2=a.length-g1;
-  $("summe").innerHTML=`<b>${fmt(d())}:</b> ${a.length} anwesend (Gruppe 1: ${g1}, Gruppe 2: ${g2}) · WD: ${z("wd").length} Pers., ${hTxt(sw)} Std. · RB: ${z("rb").length} Pers., ${hTxt(sr)} Std.`
+  $("summe").innerHTML=`<b>${fmt(d())}:</b> ${a.length} anwesend (Gruppe 1: ${g1}, Gruppe 2: ${g2}) · WD: ${z("wd").length} · RB: ${z("rb").length}`
    + (a.length?`<br><span class="hint">Aktiv: ${a.map(k=>k.n).join("; ")}</span>`:"");
 }
 
@@ -228,14 +221,12 @@ function pdf(){
   doc.setFontSize(11);doc.text("Datum (einzelne Tage):",14,27);
   doc.setFont("helvetica","normal");doc.text(wt(d())+", "+fmt(d()),110,27,{align:"center"});doc.line(75,28.5,145,28.5);
   doc.autoTable({startY:33,theme:"grid",
-    head:[[{content:"Name, Vorname",rowSpan:2},{content:"Gr.",rowSpan:2},{content:"Anw.",rowSpan:2},{content:"Winterdienst",colSpan:4},{content:"Rufbereitschaft",colSpan:4},{content:"Bemerkung",rowSpan:2}],
-          ["WD","Beginn","Ende","Std.","RB","von","bis","Std."]],
-    body:db.kollegen.map(k=>{const e=T[k.n]||{};return [k.n,k.g,X(e.a),X(e.wd),e.wdv||"",e.wdb||"",hTxt(std(e.wdv,e.wdb)),X(e.rb),e.rbv||"",e.rbb||"",hTxt(std(e.rbv,e.rbb)),e.bem||""]}),
-    foot:[[{content:"Summe Stunden",colSpan:6,styles:{halign:"right"}},hTxt(summen()[0])||"0","","","",hTxt(summen()[1])||"0",""]],
-    footStyles:{fillColor:[235,235,235],textColor:20,fontStyle:"bold"},showFoot:"lastPage",
+    head:[[{content:"Name, Vorname",rowSpan:2},{content:"Gr.",rowSpan:2},{content:"Anw.",rowSpan:2},{content:"Winterdienst",colSpan:3},{content:"Rufbereitschaft",colSpan:3},{content:"Bemerkung",rowSpan:2}],
+          ["WD","Beginn","Ende","RB","von","bis"]],
+    body:db.kollegen.map(k=>{const e=T[k.n]||{};return [k.n,k.g,X(e.a),X(e.wd),e.wdv||"",e.wdb||"",X(e.rb),e.rbv||"",e.rbb||"",e.bem||""]}),
     styles:{fontSize:8,cellPadding:1.8,lineColor:80,lineWidth:.2,textColor:20,halign:"center"},
     headStyles:{fillColor:[235,235,235],textColor:20,fontStyle:"bold"},
-    columnStyles:{0:{halign:"left",cellWidth:38},11:{cellWidth:28}},
+    columnStyles:{0:{halign:"left",cellWidth:42},9:{cellWidth:34}},
     margin:{left:12,right:12}});
   const y=doc.lastAutoTable.finalY+18;
   doc.setFont("helvetica","bold");doc.setFontSize(10);
