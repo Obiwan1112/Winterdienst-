@@ -154,10 +154,13 @@ function eintrag(name){const T=db.tage[d()]||(db.tage[d()]={});return T[name]||(
 
 function sortieren(){db.kollegen.sort((a,b)=>a.g-b.g||a.n.localeCompare(b.n,"de"))}
 function spalten(){const v=$("art").value;$("tab").classList.toggle("ohne-wd",!/Winterdienst/.test(v));$("tab").classList.toggle("ohne-rb",!/Rufbereitschaft/.test(v))}
-function artSetzen(){(db.art||(db.art={}))[d()]=$("art").value;speichern();spalten()}
+function artSetzen(){(db.art||(db.art={}))[d()]=$("art").value;speichern();laden()}
+// bereits verfügbare Kollegen bekommen WD/RB passend zur Überschrift
+function nachziehen(){const T=db.tage[d()];if(!T)return;let n=0;for(const x of Object.values(T))if(x.a){const a=x.wd,b=x.rb;diensteSetzen(x,true);if(a!==x.wd||b!==x.rb)n++}if(n)speichern()}
 function laden(){
   $("art").value=(db.art&&db.art[d()])||"Rufbereitschaft/Winterdienst";
   spalten();
+  nachziehen();
   $("datumText").textContent = wt(d())+", "+fmt(d());
   const T=db.tage[d()]||{};
   sortieren();
