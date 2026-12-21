@@ -138,9 +138,10 @@
 <script>
 const STANDARD = [];
 const KEY="winterdienst_v1";
-let db = JSON.parse(localStorage.getItem(KEY)||"null") || {kollegen:STANDARD.map(([n,g])=>({n,g})), tage:{}};
+let db; try{db=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){db=null}
+db = db || {kollegen:STANDARD.map(([n,g])=>({n,g})), tage:{}};
 const $=id=>document.getElementById(id);
-const speichern=()=>localStorage.setItem(KEY,JSON.stringify(db));
+const speichern=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){console.warn("Speichern nicht möglich",e)}};
 const d=()=>$("datum").value;
 const fmt=s=>{const [y,m,t]=s.split("-");return `${t}.${m}.${y}`};
 const wt=s=>["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"][new Date(s+"T12:00").getDay()];
