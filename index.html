@@ -198,6 +198,8 @@ function laden(){
       if(inp.classList.contains("zeit"))zeitFormat(inp,false);
       const x=eintrag(k.n); x[inp.dataset.f]= inp.type=="checkbox"?inp.checked:inp.value;
       if(inp.dataset.f=="rb"&&inp.checked)rbStandard(x);
+      // Haken raus -> Uhrzeiten des Blocks löschen
+      if((inp.dataset.f=="wd"||inp.dataset.f=="rb")&&!inp.checked){const g=inp.dataset.f;[g+"v",g+"b"].forEach(f=>{delete x[f];tr.querySelector(`[data-f=${f}]`).value=""})}
       if(inp.dataset.f=="rb")["rbv","rbb"].forEach(f=>{const el=tr.querySelector(`[data-f=${f}]`);el.value=x[f]||""});
       if(inp.classList.contains("zeit")&&inp.value){const g=inp.dataset.f.slice(0,2);if(!x[g]){x[g]=true;tr.querySelector(`[data-f=${g}]`).checked=true}
         if(!x.a){x.a=true;tr.querySelector("[data-f=a]").checked=true}}
