@@ -31,9 +31,10 @@
   th,td{border:1px solid #555;padding:4px 6px;text-align:center;font-size:14px}
   th{background:#f3f3f3}
   select.zeit{width:100%;min-width:64px;font-size:15px;border:none;background:transparent;text-align:center;text-align-last:center;padding:4px 0;-webkit-appearance:none;appearance:none}
-  select.zeit{background:#f1f5f2;border-radius:4px;cursor:pointer}
+  select.zeit,input.zeit{background:#f1f5f2;border-radius:4px;cursor:pointer;min-width:64px;font-size:15px}
+  input.zeit::-webkit-calendar-picker-indicator{display:none!important}
   select.zeit:focus{background:#fffbe0}
-  @media print{select.zeit{background:none}}
+  @media print{select.zeit,input.zeit{background:none}input.zeit::placeholder{color:transparent}}
   th.gk{background:#e4ece6}
   .ohne-wd .c-wd,.ohne-rb .c-rb{display:none}
   td.name{text-align:left;white-space:nowrap}
@@ -103,6 +104,7 @@
       </tr><tr><th class="c-wd">WD</th><th class="c-wd">Beginn</th><th class="c-wd">Ende</th><th class="c-rb">RB</th><th class="c-rb">von</th><th class="c-rb">bis</th></tr></thead>
       <tbody id="liste"></tbody>
     </table></div>
+    <datalist id="zeiten"></datalist>
     <div class="sign">
       <div class="lbl">Unterschrift Bauhofsleiter/Stv. Bauhofsleiter:</div>
       <div id="sigOffen">
@@ -184,22 +186,24 @@ function laden(){
     tr.innerHTML=`<td class="name">${esc(k.n)}${k.aus?' <span class="hint">(inaktiv)</span>':""}</td><td class="grp">${k.g}</td>
       <td><input type="checkbox" data-f="a" ${e.a?"checked":""}${D}></td>
       <td class="c-wd"><input type="checkbox" data-f="wd" ${e.wd?"checked":""}${D}></td>
-      <td class="c-wd"><select class="zeit" data-f="wdv"${D}>${zeitOpt(e.wdv)}</select></td>
-      <td class="c-wd"><select class="zeit" data-f="wdb"${D}>${zeitOpt(e.wdb)}</select></td>
+      <td class="c-wd"><input class="txt zeit" list="zeiten" data-f="wdv" inputmode="numeric" maxlength="5" value="${esc(e.wdv||"")}"${D}></td>
+      <td class="c-wd"><input class="txt zeit" list="zeiten" data-f="wdb" inputmode="numeric" maxlength="5" value="${esc(e.wdb||"")}"${D}></td>
       <td class="c-rb"><input type="checkbox" data-f="rb" ${e.rb?"checked":""}${D}></td>
-      <td class="c-rb"><select class="zeit" data-f="rbv"${D}>${zeitOpt(e.rbv)}</select></td>
-      <td class="c-rb"><select class="zeit" data-f="rbb"${D}>${zeitOpt(e.rbb)}</select></td>
+      <td class="c-rb"><input class="txt zeit" list="zeiten" data-f="rbv" inputmode="numeric" maxlength="5" value="${esc(e.rbv||"")}"${D}></td>
+      <td class="c-rb"><input class="txt zeit" list="zeiten" data-f="rbb" inputmode="numeric" maxlength="5" value="${esc(e.rbb||"")}"${D}></td>
       <td><input class="txt" data-f="bem" value="${esc(e.bem)}"${D}></td>
       <td class="noprint">${lock||k.aus?"":`<button class="del" title="Kollege auf inaktiv setzen" onclick="weg(${i})">✕</button>`}</td>`;
     tr.querySelectorAll("input,select").forEach(inp=>inp.addEventListener(inp.tagName=="SELECT"||inp.type=="checkbox"?"change":"input",()=>{
       if(gesperrt())return;
+      if(inp.classList.contains("zeit"))zeitFormat(inp,false);
       const x=eintrag(k.n); x[inp.dataset.f]= inp.type=="checkbox"?inp.checked:inp.value;
       if(inp.dataset.f=="rb"&&inp.checked)rbStandard(x);
-      if(inp.dataset.f=="rb")["rbv","rbb"].forEach(f=>{const el=tr.querySelector(`[data-f=${f}]`);if(el.value!==(x[f]||""))el.innerHTML=zeitOpt(x[f])});
+      if(inp.dataset.f=="rb")["rbv","rbb"].forEach(f=>{const el=tr.querySelector(`[data-f=${f}]`);el.value=x[f]||""});
       if(inp.classList.contains("zeit")&&inp.value){const g=inp.dataset.f.slice(0,2);if(!x[g]){x[g]=true;tr.querySelector(`[data-f=${g}]`).checked=true}
         if(!x.a){x.a=true;tr.querySelector("[data-f=a]").checked=true}}
       speichern(); tr.classList.toggle("aktiv",!!x.a); summe();
     }));
+    tr.querySelectorAll("input.zeit").forEach(inp=>inp.addEventListener("change",()=>{const a=inp.value;zeitFormat(inp,true);if(inp.value!==a)inp.dispatchEvent(new Event("input"));zeitPruefen(inp)}));
     tb.appendChild(tr);
   });
   summe();
@@ -215,6 +219,15 @@ function migrieren(){for(const T of Object.values(db.tage||{}))for(const e of Ob
     delete e.zr}}}
 // Zeitauswahl in 15-Minuten-Schritten
 const ZEITEN=Array.from({length:96},(_,i)=>String(i/4|0).padStart(2,"0")+":"+String(i%4*15).padStart(2,"0"));
+// Zeit frei eintippen (0447 -> 04:47) oder aus der Liste wählen
+function zeitFormat(inp,fertig){let v=inp.value.trim();
+  if(/^\d{1,2}:\d{2}$/.test(v))v=v.padStart(5,"0");
+  else if(/^\d{1,2}:\d?$/.test(v)&&!fertig){}
+  else{v=v.replace(/\D/g,"").slice(0,4);if(v.length==4||(fertig&&v.length==3))v=v.slice(0,-2).padStart(2,"0")+":"+v.slice(-2);else if(fertig&&v.length&&v.length<=2)v=v.padStart(2,"0")+":00"}
+  if(inp.value!==v)inp.value=v}
+function zeitPruefen(inp){const v=inp.value;if(!v)return true;const m=/^(\d{2}):(\d{2})$/.exec(v);
+  if(m&&+m[1]<24&&+m[2]<60)return true;
+  alert("Ungültige Uhrzeit: "+v+". Bitte z. B. 0530 oder 05:30 eingeben.");inp.value="";inp.dispatchEvent(new Event("input"));return false}
 function zeitOpt(v){const L=v&&!ZEITEN.includes(v)?[v,...ZEITEN]:ZEITEN;return '<option value=""></option>'+L.map(z=>`<option${z==v?" selected":""}>${z}</option>`).join("")}
 function summe(){
   if(!db.kollegen.length){$("summe").innerHTML="<b>Noch keine Kollegen angelegt.</b> Unten über „Daten laden“ die Datei winterdienst-daten.json einlesen oder Kollegen einzeln hinzufügen.";return}
@@ -317,6 +330,7 @@ function sigZeigen(){
 window.addEventListener("resize",()=>{if(leer)padGroesse()});
 $("blName").value=leitung().bl;$("stvName").value=leitung().stv;werListe();
 
+$("zeiten").innerHTML=ZEITEN.map(z=>`<option value="${z}">`).join("");
 migrieren();
 heute();
 inaktivListe();
