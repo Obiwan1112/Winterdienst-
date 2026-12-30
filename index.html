@@ -170,7 +170,6 @@ function laden(){
   $("art").value=(db.art&&db.art[d()])||"Rufbereitschaft/Winterdienst";
   spalten();
   const lock=gesperrt();
-  if(!lock)nachziehen();
   $("art").disabled=lock;$("sperre").style.display=lock?"":"none";
   document.querySelectorAll(".nurOffen").forEach(b=>b.disabled=lock);
   $("datumText").textContent = wt(d())+", "+fmt(d());
@@ -195,9 +194,8 @@ function laden(){
     tr.querySelectorAll("input,select").forEach(inp=>inp.addEventListener(inp.tagName=="SELECT"||inp.type=="checkbox"?"change":"input",()=>{
       if(gesperrt())return;
       const x=eintrag(k.n); x[inp.dataset.f]= inp.type=="checkbox"?inp.checked:inp.value;
-      if(inp.dataset.f=="a"){diensteSetzen(x,inp.checked);["wd","rb"].forEach(g=>tr.querySelector(`[data-f=${g}]`).checked=!!x[g])}
       if(inp.dataset.f=="rb"&&inp.checked)rbStandard(x);
-      if(inp.dataset.f=="a"||inp.dataset.f=="rb")["rbv","rbb"].forEach(f=>{const el=tr.querySelector(`[data-f=${f}]`);if(el.value!==(x[f]||""))el.innerHTML=zeitOpt(x[f])});
+      if(inp.dataset.f=="rb")["rbv","rbb"].forEach(f=>{const el=tr.querySelector(`[data-f=${f}]`);if(el.value!==(x[f]||""))el.innerHTML=zeitOpt(x[f])});
       if(inp.classList.contains("zeit")&&inp.value){const g=inp.dataset.f.slice(0,2);if(!x[g]){x[g]=true;tr.querySelector(`[data-f=${g}]`).checked=true}
         if(!x.a){x.a=true;tr.querySelector("[data-f=a]").checked=true}}
       speichern(); tr.classList.toggle("aktiv",!!x.a); summe();
@@ -232,7 +230,7 @@ function summe(){
 const RB_VON="07:00",RB_BIS="20:00";
 function rbStandard(x){if(x.rb&&!x.rbv&&!x.rbb){x.rbv=RB_VON;x.rbb=RB_BIS}}
 function diensteSetzen(x,an,standard=false){const v=$("art").value;if(an){if(/Winterdienst/.test(v))x.wd=true;if(/Rufbereitschaft/.test(v))x.rb=true;if(standard)rbStandard(x)}else{x.wd=false;x.rb=false}}
-function gruppe(g){if(gesperrt())return;db.kollegen.filter(k=>k.g==g&&sichtbar(k)&&!k.aus).forEach(k=>{const x=eintrag(k.n);x.a=true;diensteSetzen(x,true)});speichern();laden()}
+function gruppe(g){if(gesperrt())return;db.kollegen.filter(k=>k.g==g&&sichtbar(k)&&!k.aus).forEach(k=>{const x=eintrag(k.n);x.a=true});speichern();laden()}
 function leeren(){if(gesperrt()){alert("Der Tag ist unterschrieben. Erst „Neu unterschreiben“, dann leeren.");return}if(confirm("Alle Einträge für "+fmt(d())+" löschen?")){delete db.tage[d()];if(db.art)delete db.art[d()];if(db.sig)delete db.sig[d()];speichern();laden()}}
 function neu(){const n=$("neuName").value.trim();if(!n)return;const alt=db.kollegen.find(k=>k.n.toLowerCase()==n.toLowerCase());
   if(alt){if(alt.aus){delete alt.aus;alt.g=+$("neuGrp").value}else{alert(n+" ist schon in der Liste.");return}}
